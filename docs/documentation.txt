@@ -1,0 +1,224 @@
+SERVER OVERVIEW
+===============
+Hostname: Ubuntu-lab
+OS: Ubuntu Server 26.04 LTS
+Purpose: Development web server - hosts webapp
+Primary IP: 192.168.56.102 (host-only)
+NAT IP: 10.0.2.15 (Internet access)
+Last Updated: 2026-06-16
+Maintained By: Subramani
+
+ACCESS & AUTHENTICATION
+=======================
+SSH Port: 2222
+SSH Auth: Key-based only (password auth & root login disabled)
+Admin User: subramani
+SSH Command: ssh -p 2222 username-on-the-server@server-ip
+
+To add a new admin:
+ 1.Create user on the server
+ 2.Get their public key generated on their local machine
+ 3.Create /home/new-user/.ssh/authorized_keys (server)
+ 4.Add their public key to /home/new-user/.ssh/authorized_keys (server)
+ 5.Add their user to the admins group (server)
+ Note: Only users in the group "admins" can log in to the server. Controlled by
+       SSH's AllowGroups directive.
+
+USER ACCOUNTS
+=============
+subramani
+ Role: Sysadmin
+ Groups: sudo, webdev
+ Access: Full sudo, SSH access
+ Home: /home/subramani
+
+alice
+ Role: Lead Developer
+ Groups: webdev, adm
+ Access: No SSH, limited sudo via /etc/sudoers.d/
+         Permitted commands (passwordless):
+	 - /usr/sbin/ufw status
+	 - /usr/bin/fail2ban-client status sshd
+	 - /usr/bin/systemctl restart nginx --wait 
+ Home: /home/alice
+ Notes: Runs automated scripts via cron. Alice need to be in adm group to read nginx
+        logs
+
+webapp
+ Role: Service account for nginx
+ Groups: webdev
+ Access: None - no login
+ Notes: nginx runs as this user
+
+DIRECTORY STRUCTURE
+===================
+/opt/webapp/
+  Purpose: Main application directory
+  Owner: alice:webdev
+  
+  public/ (2770 alice:webdev)
+  Purpose: Web root - nginx serves from here
+  access: webdev members read/write
+
+  scripts/ (2700 alice:webdev)
+  Purpose: Script files
+  Access: alice
+  Files:
+    backup.sh - daily backup script
+    nginx-monitor.sh - nginx health check script
+    health-report.sh - server health report script
+
+  logs/ (2750 alice:webdev)
+  Purpose: Maintenance logs
+  Access: webdev read, alice read/write
+  Files:
+    backup.log - backup job output
+    nginx-monitor.log - nginx monitor output
+    health-report.txt - daily health report
+    cronjob.log - cronjob outputs
+
+  backup/ (2750 alice:webdev)
+  Purpose: Daily backups of /opt/webapp/public/
+  Access: webdev read, alice read/write
+
+  docs/ (2750 alice:webdev)
+  Purpose: Document storage
+  Access: webdev read, alice read/write
+  Files:
+    documentation.txt -  Server documentation
+
+SERVICES
+========
+nginx
+ Purpose: Web server - serves webapp
+ Global Config: /etc/nginx/nginx.conf
+ Site Config: /etc/nginx/sites-available/webapp
+ Web root: /opt/webapp/public
+ Port: 80 (HTTP)
+ Logs: /var/log/nginx/access.log
+       /var/log/nginx/error.log
+ commands:
+  Status: sudo systemctl status nginx
+  Restart: sudo systemctl restart nginx
+  Reload: sudo systemctl reload nginx
+
+ssh
+ Purpose: Enables remote login and control
+ Config: /etc/ssh/sshd_config.d/ (incomming)
+         /etc/ssh/ssh_config.d/ (outgoing)
+ Port: 2222 tcp
+ Logs: journalctl -u ssh
+ Commands:
+  Status: systemctl sshd status
+  Config Syntax Check: sudo sshd -t
+  Configuration Check: sudo sshd -T | grep "pattern"
+
+fail2ban
+ Purpose: Brute force protection for SSH
+ Config: /etc/fail2ban/jail.local
+ Jail: sshd (active)
+ Commands:
+  Status: sudo fail2ban-client status
+  SSH Status: sudo fail2ban-client status sshd
+  Unban IP: sudo fail2ban-client unban <IP>
+
+ufw (Firewall)
+ Purpose: Network traffic control
+ Rules:
+  ALLOW 2222/tcp - SSH
+  ALLOW 80/tcp - HTTP
+  DENY all other incoming
+ Commands:
+  Status: sudo ufw status
+  Add Rule: sudo ufw allow <port/protocol>
+  Remove Rule: sudo ufw delete allow <port/protocol>
+
+AUTOMATED TASKS
+===============
+Crontab Owner: alice
+Location: alice's crontab (crontab -l -u alice)
+
+BACKUP JOB
+ Schedule: Daily at 2:00am
+ Script: /opt/webapp/config/backup.sh
+ Action: Backs up /opt/webapp/public to /opt/webapp/backup/
+ Log: /opt/webapp/logs/backup.log
+
+LOG CLEANUP
+ Shedule: Every Sunday at midnight
+ Action: Delets logs older than 7 days in /opt/webapp/logs/
+ Log: inline in crontab
+
+NGINX MONITOR
+ Shedule: Every 5 minutes
+ Script: /opt/webapp/config/nginx-monitor.sh
+ Action: Checks if nginx is running, restarts if down
+ log: /opt/webapp/logs/nginx-monitor.log
+
+HEALTH REPORT
+ Shedule: Daily at 7:00am
+ Script: /opt/webapp/config/health-report.sh
+ Action: Generates server health report
+ Output: /opt/webapp/logs/health-report.txt
+
+FIREWALL RULES
+==============
+Tool: ufw
+Default: deny incoming, allow outgoing
+
+Allowed Incoming:
+ 2222/tcp SSH admin access
+ 80/tcp HTTP web traffic
+
+Blocked:
+ Everything else
+
+LOG LOCATIONS
+=============
+Sytem Logs:
+ /var/log/syslog - general system log
+ /var/log/auth.log - authentication logs
+ journalctl -u <service> - any service log
+
+nginx:
+ /var/log/nginx/access.log - all HTTP requests
+ /var/log/nginx/error.log - nginx errors
+
+fail2ban:
+ journalctl -u fail2ban - fail2ban events
+ 
+Application/maintenance:
+ /opt/webapp/logs/backup.log - backup job
+ /opt/webapp/logs/nginx-monitor.log - nginx monitor
+ /opt/webapp/logs/health-report.txt - daily health report
+
+TROUBLESHOOTING
+===============
+Website Not Loading:
+ 1.sudo systemctl status nginx
+ 2.sudo journalctl -u nginx -n 50
+ 3.sudo nginx -t (test config)
+ 4.sudo systemctl restart nginx
+
+SSH Connection Refused:
+ 1.Check VM is running
+ 2.Check SSH port: sudo ss -tulpn | grep 2222
+ 3.Check sshd: sudo systemctl status sshd
+ 4.Check firewall: sudo ufw status
+
+Disk Space Low:
+ 1.df -h
+ 2.du -sh /opt/webapp/backup/* | sort -rh
+ 3.Clean old backups manually if needed
+
+Service Won't Start:
+ 1.sudo journalctl -u <service> -n 50
+ 2.Check config syntax
+ 3.Check file permissions
+ 4.Check port conflicts: sudo ss -tulpn
+
+CHANGE LOG
+==========
+2026-06-16 individual site-config (/etc/nginx/sites-available/webapp) created for webapp
+2026-06-19 shared log file (/opt/webapp/logs/cronjob.log) created for all cronjob ouputs
+2026-06-27 renamed (/opt/webapp/config/) to (/opt/webapp/scripts) 
