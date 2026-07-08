@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 #Alert if not ran with sudo
-if [[ $EUID -ne 0]]
+if [[ $EUID -ne 0 ]]
 then
     echo "This script must be run with sudo"
     exit 1
@@ -12,7 +12,7 @@ dep_log="/opt/webapp/logs/deployment.log"
 echo "DEPLOYMENT REPORT $(date "+%T %F")" >> "$dep_log"
 
 #Repository files
-reop_files=(
+repo_files=(
     "/home/subramani/projects/webapp/website/index.html"
     "/home/subramani/projects/webapp/docs/documentation.txt"
     "/home/subramani/projects/webapp/scripts/backup.sh"
@@ -35,7 +35,7 @@ live_jail_local="/etc/fail2ban/jail.local"
 live_webapp_conf="/etc/nginx/sites-available/webapp"
 live_99_hardening="/etc/ssh/sshd_config.d/99-hardening.conf"
 
-for repo_file in repo_files
+for repo_file in "${repo_files[@]}"
 do
     case "$repo_file" in
         **/index.*)
@@ -97,7 +97,7 @@ do
             if cmp -s "$repo_file" "$live_alice"; then
                 echo "Alice's crontab is up-to-date" >> "$dep_log"
             else
-                if cp "$repo_file" "$live_alice"; then
+                if crontab -u alice "$repo_file"; then
                     echo "Alice's crontab has been updated" >> "$dep_log"
                 else
                     echo "Alice's crontab updation failed" >> "$dep_log"
@@ -110,6 +110,7 @@ do
             else
                 if cp "$repo_file" "$live_jail_local"; then
                     echo "Jail.local has been updated" >> "$dep_log"
+                    sytemctl reload fail2ban 2> /dev/null
                 else
                     echo "Jail.local updation failed" >> "$dep_log"
                 fi
@@ -120,7 +121,10 @@ do
                 echo "Webapp-Site config is up-to-date" >> "$dep_log"
             else
                 if cp "$repo_file" "$live_webapp_conf"; then
-                    echo "Webapp-Site config has been updated" >> "$dep_log"
+                    if nginx -t -q 2> /dev/null; then
+                        echo "Webapp-Site config has been updated" >> "$dep_log"
+                        systemctl reload nginx 2> /dev/null
+                    fi
                 else
                     echo "Webapp-Site config updation failed" >> "$dep_log"
                 fi
@@ -131,7 +135,10 @@ do
                 echo "ssh-hardening config is up-to-date" >> "$dep_log"
             else
                 if cp "$repo_file" "$live_99_hardening"; then
-                    echo "ssh-hardening config has been updated" >> "$dep_log"
+                    if sshd -t 2> /dev/null; then
+                        echo "ssh-hardening config has been updated" >> "$dep_log"
+                        systemctl reload sshd 2> /dev/null
+                    fi
                 else
                     echo "ssh-hardening updation failed" >> "$dep_log"
                 fi
