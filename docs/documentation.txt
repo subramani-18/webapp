@@ -76,6 +76,7 @@ DIRECTORY STRUCTURE
     nginx-monitor.log - nginx monitor output
     health-report.txt - daily health report
     cronjob.log - cronjob outputs
+    deployment.log - Deployment report
 
   backup/ (2750 alice:webdev)
   Purpose: Daily backups of /opt/webapp/public/
@@ -85,7 +86,7 @@ DIRECTORY STRUCTURE
   Purpose: Document storage
   Access: webdev read, alice read/write
   Files:
-    documentation.txt -  Server documentation
+    documentation.txt -  project setup documentation
 
 SERVICES
 ========
@@ -132,6 +133,27 @@ ufw (Firewall)
   Status: sudo ufw status
   Add Rule: sudo ufw allow <port/protocol>
   Remove Rule: sudo ufw delete allow <port/protocol>
+
+DEPLOYMENT WORKFLOW
+===================
+Git & GitHub
+ Purpose: Version control, Remote development and deployment
+ Repository URLs:
+  GitHub: https://github.com/subramani-18/webapp
+  SSH Remote: git@github.com:subramani-18/webapp.git
+ Local-Git Repository: /home/subramani/projects/webapp
+ Development Machine: slim-3
+ Deployment Machine: ubuntu-lab
+ Workflow: slim-3 -> git push -> GitHub <- git pull <- ubuntu-lab -> deploy.sh -> live
+
+Deployment Script
+ Location: /home/subramani/projects/webapp/deploy.sh
+ Purpose: Deploy local-git repository files to their live locations
+ Requiremtns: sudo
+ Tasks: Deploy updated files
+        Validate config syntaxes
+        Reload affected services
+ Log: /opt/webapp/logs/deployment.log
 
 AUTOMATED TASKS
 ===============
@@ -222,3 +244,6 @@ CHANGE LOG
 2026-06-16 individual site-config (/etc/nginx/sites-available/webapp) created for webapp
 2026-06-19 shared log file (/opt/webapp/logs/cronjob.log) created for all cronjob ouputs
 2026-06-27 renamed (/opt/webapp/config/) to (/opt/webapp/scripts) 
+2026-07-06 created deployment log file (/opt/webapp/logs/deployment.log) to record deployment reports.
+2026-07-06 initiated git for version control, remote development and deployment
+2026-07-08 installed deployment script (/home/subramani/projects/webapp/deploy.sh)
