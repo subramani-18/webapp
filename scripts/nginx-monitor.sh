@@ -10,9 +10,9 @@ then
 else
     if sudo systemctl restart nginx --wait 2> /tmp/nginx-error.tmp
     then
-        echo "$(date +"%F %T") NGINX WAS DOWN - RESTARTED SUCCESSFULLY" >> $logfile
+        echo "$(date +"%F %T") NGINX WAS DOWN - RESTARTED SUCCESSFULLY" >> "$logfile"
     else
-        ERROR="$(cat /tmp/nginx-error.tmp)"
-        echo "$(date +"%F %T") NGINX WAS DOWN - RESTART FAILED: $ERROR" >> $logfile
+        error="$(cat /tmp/nginx-error.tmp)"
+        echo "$(date +"%F %T") NGINX WAS DOWN - RESTART FAILED: $error" >> "$logfile"
     fi
 fi
