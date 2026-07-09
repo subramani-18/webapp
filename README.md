@@ -3,11 +3,11 @@
 ## Overview
 I built this project to learn and practice Linux system administration using Ubuntu Server
 26.04 LTS. The project hosts a static web application and includes service configuration,
-server hardening, automation, monitoring, and operational tasks commonly performed by Linux
-administrators.
+server hardening, task automation, deployment automation, monitoring, and operational tasks 
+commonly performed by Linux administrators.
 
 The repository contains the files, configurations, scripts, and documentation used to build, 
-operate, monitor, and secure the environment.
+deploy, operate, monitor, and secure the environment.
 
 ## Environment
 - Ubuntu Server 26.04 LTS
@@ -22,6 +22,8 @@ operate, monitor, and secure the environment.
 ## Infrastructure Setup
 - Developed the project's directory structure
 - Configured user accounts and permissions
+- Integrated workstation and server with GitHub for
+  version control and Git-based deployment
 
 ## Service Configuration
 - Configured Nginx to serve the static website
@@ -30,10 +32,11 @@ operate, monitor, and secure the environment.
 - Configured UFW rules for network traffic control
 
 ## Automation And Monitoring
-- Created maintenance automation scripts
-- Created health reporting scripts 
-- Created service monitoring scripts
-- Scheduled automated tasks using Cron
+- Maintenance automation scripts
+- Health reporting script
+- Service monitoring script
+- Deployment script
+- Automated tasks using Cron
 
 ## Documentation
 - Documented server configuration and project-related information to improve
