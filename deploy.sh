@@ -94,7 +94,7 @@ do
             fi
         ;;
         **/alice)
-            if cmp -s "$repo_file" "$live_alice"; then
+            if [[ "$(cat "$repo_file")" == "$live_alice" ]]; then
                 echo "Alice's crontab is up-to-date" >> "$dep_log"
             else
                 if crontab -u alice "$repo_file"; then
@@ -149,3 +149,4 @@ do
         ;;
     esac
 done
+echo >> "$dep_log"
