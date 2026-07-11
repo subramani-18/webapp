@@ -162,7 +162,7 @@ Location: alice's crontab (crontab -l -u alice)
 
 BACKUP JOB
  Schedule: Daily at 2:00am
- Script: /opt/webapp/config/backup.sh
+ Script: /opt/webapp/scripts/backup.sh
  Action: Backs up /opt/webapp/public to /opt/webapp/backup/
  Log: /opt/webapp/logs/backup.log
 
@@ -173,13 +173,13 @@ LOG CLEANUP
 
 NGINX MONITOR
  Shedule: Every 5 minutes
- Script: /opt/webapp/config/nginx-monitor.sh
+ Script: /opt/webapp/scripts/nginx-monitor.sh
  Action: Checks if nginx is running, restarts if down
  log: /opt/webapp/logs/nginx-monitor.log
 
 HEALTH REPORT
  Shedule: Daily at 7:00am
- Script: /opt/webapp/config/health-report.sh
+ Script: /opt/webapp/scripts/health-report.sh
  Action: Generates server health report
  Output: /opt/webapp/logs/health-report.txt
 
